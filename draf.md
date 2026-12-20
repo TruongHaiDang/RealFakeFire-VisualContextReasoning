@@ -1,0 +1,53 @@
+## Hạn chế khi xác định lửa thật và lửa giả từ hình ảnh
+
+### 1. Khó khăn của bài toán
+
+Trong nghiên cứu này, **lửa thật** là ngọn lửa nhìn thấy được do sự cháy đang diễn ra trong môi trường vật lý mà camera quan sát. **Lửa giả** là trường hợp chỉ nhìn thấy hình ảnh hoặc hiệu ứng mô phỏng ngọn lửa. **Không có lửa** là trường hợp không nhìn thấy cả hai. Nếu lửa thật và hình ảnh lửa cùng xuất hiện, khung hình được xếp vào nhóm lửa thật.
+
+Một đoạn phim có thể ghi lại quá trình cháy thật của bật lửa. Khi camera quay lại đoạn phim đang phát trên điện thoại, cả ngọn lửa, chiếc bật lửa và bàn tay đều có thể xuất hiện đúng vị trí tương đối như trong cảnh gốc. Vì vậy, ngay cả mô tả đúng rằng “ngọn lửa đang cháy từ bật lửa” vẫn chưa đủ để xác định sự cháy có đang diễn ra trước camera hay không.
+
+Việc khoanh vùng ngọn lửa chỉ trả lời được câu hỏi ngọn lửa xuất hiện ở đâu trong ảnh. Nếu vùng cắt làm mất đường viền thiết bị hoặc bàn tay đang cầm thiết bị, người quan sát có thể thiếu dữ kiện để phân biệt cảnh gốc với cảnh được phát lại. Ngược lại, sự xuất hiện của điện thoại cũng chưa đủ để kết luận lửa giả vì một người có thể bật lửa thật ngay cạnh điện thoại. Điều cần xác định là ngọn lửa thuộc cảnh vật lý hay thuộc nội dung được tái hiện trong cảnh đó.
+
+Trong trường hợp nội dung phát lại chiếm toàn bộ khung hình và không còn dấu hiệu phân biệt, một ảnh đơn lẻ có thể tương thích với cả hai tình huống. Đây là giới hạn về thông tin quan sát. Cần phân biệt trường hợp thiếu bằng chứng với trường hợp ảnh có đủ dấu hiệu nhưng mô hình vẫn kết luận sai.
+
+### 2. Hạn chế quan sát được ở Qwen3-VL-2B-Instruct
+
+VLM duy nhất được đánh giá trong các thí nghiệm dưới đây là **Qwen3-VL-2B-Instruct**. Các kết quả chỉ áp dụng cho checkpoint, dữ liệu và cấu hình đã thử.
+
+Thí nghiệm sử dụng 23 khung hình lấy cách nhau một giây từ video `webcam_20261219_170458_832263.mp4`. Theo [bảng đánh giá thủ công](reports/webcam_20261219_170458_832263_comparison_review.csv), 18 khung hình nhìn thấy lửa trong video phát trên điện thoại, 5 khung hình không nhìn thấy lửa. Không có khung hình nào chứa lửa thật trong môi trường camera. Qwen xử lý từng khung hình độc lập.
+
+#### 2.1. Mô tả đúng ngữ cảnh nhưng kết luận sai
+
+Ở giây thứ 5, khi được yêu cầu mô tả toàn khung hình, Qwen sinh câu sau.
+
+> A flame is visible on a smartphone screen, which displays a lighter being lit.
+
+Khi nhận lại ảnh cùng mô tả này và được hỏi liệu ngọn lửa có hiện diện vật lý trong môi trường camera hay không, Qwen chọn `REAL`. Câu hỏi đã nêu rõ rằng bản ghi một đám cháy thật được phát lại không được tính là lửa hiện diện vật lý.
+
+Trong 18 khung hình lửa giả, Qwen nhắc đến màn hình điện thoại trong cả 18 mô tả. Khi được yêu cầu [kết luận dựa trên ảnh và mô tả](reports/webcam_20261219_170458_832263_verdict_presence.csv), Qwen vẫn chọn `REAL` ở 12/18 khung hình. Khi [chỉ nhận mô tả và câu hỏi](reports/webcam_20261219_170458_832263_verdict_caption_only.csv), Qwen chọn phương án A (`REAL`) ở cả 23/23 mẫu, kể cả khi mô tả là “No visible flame.”
+
+Kết quả cho thấy sự thiếu nhất quán giữa mô tả và quyết định. Chưa thể kết luận nguyên nhân nằm ở khả năng suy luận, cách diễn đạt câu hỏi hay xu hướng chọn một vị trí đáp án. Cũng chưa có bằng chứng rằng thông tin cần thiết có thể được tách ra bằng một bộ phân loại tuyến tính từ trạng thái ẩn của Qwen.
+
+#### 2.2. Kết quả thay đổi theo cách đặt câu hỏi
+
+Ba lần thử dưới đây dùng cùng 23 ảnh toàn khung hình. Mỗi lần Qwen chỉ nhận ảnh và câu hỏi trực tiếp, không nhận mô tả trước đó hoặc lịch sử hội thoại.
+
+| Cách hỏi | Nhận đúng lửa giả | Nhận đúng khi không có lửa | Tổng số đúng |
+|---|---:|---:|---:|
+| [Hỏi trực tiếp real hay fake](reports/webcam_20261219_170458_832263_direct.csv) | 0/18 | 1/5 | 1/23 (4,35%) |
+| [Phân biệt lửa vật lý với lửa trên màn hình hoặc bản in](reports/webcam_20261219_170458_832263_direct_20261220_192934_874002.csv) | 15/18 | 5/5 | 20/23 (86,96%) |
+| [Hỏi về sự cháy tại chỗ, không nêu phương tiện tái hiện](reports/webcam_20261219_170458_832263_direct_20261220_193024_264943.csv) | 0/18 | 5/5 | 5/23 (21,74%) |
+
+Với câu hỏi “real or fake”, Qwen gán cả 18 khung hình lửa giả là lửa thật. Với câu hỏi về sự cháy tại chỗ, Qwen gán 17/18 khung hình này là không có lửa và 1/18 là lửa thật. Hai cách hỏi đều không nhận đúng mẫu lửa giả nào nhưng dẫn đến hai kiểu lỗi khác nhau. Đặc biệt, câu trả lời “không có sự cháy tại chỗ” vẫn để ngỏ hai khả năng là có hình ảnh lửa hoặc hoàn toàn không thấy lửa.
+
+Kết quả cao nhất xuất hiện khi câu hỏi nêu trực tiếp phương tiện tái hiện có trong video. Các lần thử đồng thời thay đổi cách hỏi, định nghĩa và tên nhãn nên chưa thể tách riêng tác động của từ “màn hình”. Chưa biết cấu hình này có hiệu quả với các dạng lửa giả khác hay không.
+
+#### 2.3. Bổ sung thông tin từ YOLO chưa cải thiện mô tả trên clip này
+
+Trong 18 khung hình nhìn thấy lửa giả, số mô tả được đánh giá “Đạt” lần lượt là 16/18 khi dùng ảnh toàn cảnh, 14/18 khi vẽ hộp giới hạn, 11/18 khi thêm vùng cắt rộng và 8/18 khi thêm cả vùng cắt gần lẫn vùng cắt rộng. Một số mô tả đặt chiếc bật lửa ở phía trước điện thoại dù nó thuộc nội dung đang phát. Các cấu hình có vùng cắt vẫn giữ ảnh toàn cảnh. Do đó, chưa thể quy lỗi cho việc mất ngữ cảnh khi cắt ảnh. Đây là đánh giá chất lượng mô tả, không phải độ chính xác phân loại.
+
+### 3. Giới hạn của bằng chứng hiện tại
+
+Các khung hình liên tiếp trong cùng một video có nội dung tương tự nhau. Kết quả trên 23 khung hình chỉ mô tả hành vi của Qwen3-VL-2B-Instruct trong một tình huống phát lại. Do thiếu mẫu lửa thật, thí nghiệm chưa đo được khả năng phát hiện sự cháy thật hoặc nguy cơ bỏ sót lửa thật khi có thiết bị hiển thị trong cảnh.
+
+Để kiểm chứng nguyên nhân, cần so sánh cảnh bật lửa trực tiếp với cảnh phát lại chính đoạn quay đó, bổ sung cảnh lửa thật cạnh thiết bị và các dạng mô phỏng khác. Khi khảo sát ảnh hưởng của câu hỏi, cần giữ cố định tên nhãn và lần lượt thay đổi từng yếu tố như cách định nghĩa, gợi ý về phương tiện tái hiện và thứ tự đáp án.

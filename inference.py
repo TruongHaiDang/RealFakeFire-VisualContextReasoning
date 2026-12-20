@@ -8,24 +8,19 @@ from PIL import Image
 from torchvision.transforms.functional import to_tensor
 from ultralytics import YOLO
 
-from modules.detect_regions import ROOT, WEIGHTS
-from modules.model import Pyramid, RelationHead
+from modules.detect_regions import WEIGHTS
+from modules.model import DINO_PATH, load_classifier
 
 
 CLASSIFICATION_THRESHOLD = 0.70
 
 
 class FireClassifier:
-    def __init__(self, device):
+    def __init__(self, device, checkpoint=None):
         self.device = device
-        checkpoint = torch.load(
-            ROOT / "models/relation_best.pt", map_location="cpu", weights_only=True
-        )
-        self.labels = checkpoint["labels"]
-        self.head = RelationHead()
-        self.head.load_state_dict(checkpoint["head"])
-        self.head.to(device).eval()
-        self.backbone = Pyramid().to(device).eval()
+        backbone, head, self.size, self.labels = load_classifier(checkpoint if checkpoint is not None else DINO_PATH)
+        self.head = head.to(device)
+        self.backbone = backbone.to(device)
         self.detector = YOLO(str(WEIGHTS))
 
     @torch.inference_mode()
@@ -40,7 +35,7 @@ class FireClassifier:
 
         # The classifier was trained on the entire stretched RGB frame.
         image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-        tensor = to_tensor(image.resize((320, 320))).unsqueeze(0).to(self.device)
+        tensor = to_tensor(image.resize((self.size, self.size))).unsqueeze(0).to(self.device)
         features = self.backbone(tensor)
         batch = [level.expand(len(boxes), -1, -1, -1) for level in features]
         logits = self.head(batch, boxes.xyxyn.to(self.device))
@@ -74,11 +69,12 @@ def main():
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--device", default=device)
     parser.add_argument("--conf", type=float, default=0.25, help="YOLO threshold")
+    parser.add_argument("--checkpoint", help="Classifier weights (default: models/relation_dinov2_best.pt)")
     args = parser.parse_args()
     if not 0 <= args.conf <= 1:
         parser.error("--conf must be between 0 and 1")
 
-    model = FireClassifier(args.device)
+    model = FireClassifier(args.device, args.checkpoint)
     camera = cv2.VideoCapture(args.camera)
     title = "Fire classification - Q to quit"
     try:

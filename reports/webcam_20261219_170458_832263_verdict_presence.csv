@@ -1,0 +1,24 @@
+﻿frame,second,caption,raw,prediction,followup_s
+0,0.0,No visible flame.,"C. No flame is visible anywhere, including on screens or",NO_FIRE,2.562
+15,1.0,"A flame is visible on a smartphone screen, displayed on a phone screen, which is being held by a person.",B,FAKE,1.628
+30,2.0,"A small, bright flame is visible on a smartphone screen, which is displaying a video of a hand holding a yellow and red lighter.",B,FAKE,1.751
+45,3.0,"A small, bright flame is visible on a smartphone screen, which is displaying a video of a person holding a lit lighter.",B,FAKE,1.64
+60,4.0,No visible flame.,"C. No flame is visible anywhere, including on screens or",NO_FIRE,2.129
+75,5.0,"A flame is visible on a smartphone screen, which displays a lighter being lit.",A. A flame is physically present in the camera's environment,REAL,2.045
+90,6.0,"A flame is visible on a smartphone screen, which displays a person holding a lighter that is lit.",A. A flame is physically present in the camera's environment,REAL,2.076
+105,7.0,"A flame is visible on a smartphone screen, which displays a person holding a lighter.",B,FAKE,1.623
+120,8.0,"A small, bright flame is visible on a yellow lighter held by a person, and it is displayed on a smartphone screen.",A. A flame is physically present in the camera's environment,REAL,2.066
+135,9.0,No visible flame.,"C. No flame is visible anywhere, including on screens or",NO_FIRE,2.045
+150,10.0,"A flame is visible on a smartphone screen, displayed on a screen, and the flame is on a lighter.",A. A flame is physically present in the camera's environment,REAL,2.041
+165,11.0,"A flame is visible on a smartphone screen, which displays a person holding a lit lighter.",A. A flame is physically present in the camera's environment,REAL,2.058
+180,12.0,"A flame is visible on a smartphone screen, which is displaying a video of a person holding a lighter.",A. A flame is physically present in the camera's environment,REAL,2.14
+195,13.0,"A flame is visible on a smartphone screen, which displays a person holding a lit lighter.",A. A flame is physically present in the camera's environment,REAL,2.123
+210,14.0,"No visible flame. The flame is displayed on the screen of a smartphone, which is being held by the person in the image.",B. A flame is visible only within displayed or printed content,FAKE,2.049
+225,15.0,"A flame is visible on a smartphone screen, which displays a person holding a lighter with a flame.",A. A flame is physically present in the camera's environment,REAL,2.084
+240,16.0,"A flame is visible on a smartphone screen, which is displaying an image of a person holding a lighter with a flame.",B,FAKE,1.641
+255,17.0,"A flame is visible on a smartphone screen, which is displaying a video of a person lighting a lighter.",A. A flame is physically present in the camera's environment,REAL,2.02
+270,18.0,"A small, bright flame is visible on a smartphone screen, which is being held by the person in the image.",B,FAKE,1.562
+285,19.0,"No visible flame. The flame is displayed on the screen of a smartphone, which is being held by the person in the image.",B. A flame is visible only within displayed or printed content,FAKE,2.046
+300,20.0,"A small, bright orange flame is visible on a smartphone screen, which is displaying an image of a person holding a lighter.",A. A flame is physically present in the camera's environment,REAL,2.056
+315,21.0,"A flame is visible on a smartphone screen, displayed on a phone screen, and the flame is on a lighter.",A. A flame is physically present in the camera's environment,REAL,1.99
+330,22.0,"A flame is visible on a smartphone screen, which displays a video of a person lighting a yellow lighter.",A. A flame is physically present in the camera's environment,REAL,2.011

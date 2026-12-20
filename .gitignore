@@ -3,3 +3,7 @@ __pycache__/
 models/
 dataset/
 .DS_Store
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+reports/**/*.csv.partial
