@@ -1,0 +1,10 @@
+{
+  "masked_light": 128,
+  "light_or_graphic": 23,
+  "original": 1452,
+  "simulated": 2014,
+  "no_detection": 985,
+  "ambiguous_source": 407,
+  "low_confidence": 224,
+  "duplicate": 329
+}

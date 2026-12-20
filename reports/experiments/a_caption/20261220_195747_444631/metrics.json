@@ -1,0 +1,187 @@
+{
+  "classifier": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "FAKE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      },
+      "NO_FIRE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      },
+      "REAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      }
+    },
+    "confusion": {
+      "FAKE": {
+        "FAKE": 3
+      },
+      "NO_FIRE": {
+        "NO_FIRE": 3
+      },
+      "REAL": {
+        "REAL": 3
+      }
+    },
+    "real_fpr": 0.0,
+    "out_of_scope": {}
+  },
+  "conflicts": {
+    "unique": 7,
+    "conflicting": {},
+    "unique_rate": 0.0,
+    "sample_rate": 0.0
+  },
+  "direct": {
+    "accuracy": 0.6666666666666666,
+    "macro_f1": 0.5555555555555555,
+    "per_class": {
+      "FAKE": {
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3
+      },
+      "NO_FIRE": {
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666,
+        "support": 3
+      },
+      "REAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      }
+    },
+    "confusion": {
+      "FAKE": {
+        "NO_FIRE": 3
+      },
+      "NO_FIRE": {
+        "NO_FIRE": 3
+      },
+      "REAL": {
+        "REAL": 3
+      }
+    },
+    "real_fpr": 0.0,
+    "out_of_scope": {}
+  },
+  "mean_seconds_from_cache_misses": {
+    "classifier_with_features": 1.3499920785551593,
+    "direct": 0.9951903934440148
+  },
+  "by_scene": {
+    "apparent combustion": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "FAKE": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "NO_FIRE": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "REAL": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        }
+      },
+      "confusion": {
+        "FAKE": {},
+        "NO_FIRE": {},
+        "REAL": {
+          "REAL": 3
+        }
+      },
+      "real_fpr": null,
+      "out_of_scope": {}
+    },
+    "flame illustration": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "FAKE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "NO_FIRE": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "REAL": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        }
+      },
+      "confusion": {
+        "FAKE": {
+          "FAKE": 3
+        },
+        "NO_FIRE": {},
+        "REAL": {}
+      },
+      "real_fpr": 0.0,
+      "out_of_scope": {}
+    },
+    "light source": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "FAKE": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        },
+        "NO_FIRE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "REAL": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0
+        }
+      },
+      "confusion": {
+        "FAKE": {},
+        "NO_FIRE": {
+          "NO_FIRE": 3
+        },
+        "REAL": {}
+      },
+      "real_fpr": 0.0,
+      "out_of_scope": {}
+    }
+  }
+}

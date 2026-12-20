@@ -1,0 +1,200 @@
+[
+  {
+    "sample_id": "1287",
+    "path": "real/1287_jpg.rf.f19b1ea6e6f10a8a1431ae3d33415074.jpg",
+    "source_group": "1287",
+    "label": "REAL",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "apparent combustion",
+    "sha256": "2b5616bd1373401e19d0b0d75e258cebe18df7496e3ccc5258335e6c8e99f23c",
+    "caption": "A large, bright orange flame is visible in the center of the image, originating from a burning car, and it is located in front of a blue vending machine.",
+    "caption_seconds": 1.7774355419969652,
+    "embedding_seconds": 0.003749999996216502,
+    "direct_raw": "PHYSICAL: At least one visible flame comes from combustion",
+    "direct": "REAL",
+    "direct_seconds": 5.1095948750007665,
+    "prediction": "REAL",
+    "scores": {
+      "FAKE": 0.022045567631721497,
+      "NO_FIRE": -0.06777279078960419,
+      "REAL": 0.045727215707302094
+    }
+  },
+  {
+    "sample_id": "65-Copy",
+    "path": "real/65-Copy_jpg.rf.242e55cb7ff2a399d2e56912912f48c6.jpg",
+    "source_group": "65-Copy",
+    "label": "REAL",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "apparent combustion",
+    "sha256": "346a626f7d3ae0a9676e4a99d49f45eb4c1ab31c19ad4fbadd9ea23f831a5108",
+    "caption": "A large, intense flame is visible in the center of the image, originating from a building that appears to be on fire, with the flame coming from the lower part of the structure.",
+    "caption_seconds": 1.934338833001675,
+    "embedding_seconds": 0.0034873749973485246,
+    "direct_raw": "PHYSICAL",
+    "direct": "REAL",
+    "direct_seconds": 0.6276824589949683,
+    "prediction": "REAL",
+    "scores": {
+      "FAKE": 0.017280323430895805,
+      "NO_FIRE": -0.057248856872320175,
+      "REAL": 0.039968520402908325
+    }
+  },
+  {
+    "sample_id": "WEBFire1862",
+    "path": "real/WEBFire1862_jpg.rf.3f0a0b8f2e758d8bf1b47bd8bf49729d.jpg",
+    "source_group": "WEBFire1862",
+    "label": "REAL",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "apparent combustion",
+    "sha256": "445d88c73f241fb2014f5b2bf0df10b83c658e609e8de78dc594c96abd138c30",
+    "caption": "A large, bright orange flame is visible on the grassy slope next to a road, originating from a fire that is spreading along the roadside.",
+    "caption_seconds": 1.6738320420045056,
+    "embedding_seconds": 0.004909542003588285,
+    "direct_raw": "PHYSICAL: At least one visible flame comes from combustion",
+    "direct": "REAL",
+    "direct_seconds": 0.9509789160001674,
+    "prediction": "REAL",
+    "scores": {
+      "FAKE": 0.001840870245359838,
+      "NO_FIRE": -0.0774669200181961,
+      "REAL": 0.07562604546546936
+    }
+  },
+  {
+    "sample_id": "download-59-",
+    "path": "fake/train_download-59-_jpg.rf.7b23f625d9fbbf3ed81a54b1606b7332.jpg",
+    "source_group": "download-59-",
+    "label": "FAKE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "flame illustration",
+    "sha256": "edf79ab3f53f3f088f91e760f1c30a0c5142d20a58733d86e954432da89606fe",
+    "caption": "A stylized, cartoonish flame with red and orange colors is displayed on a dark blue background, appearing on a digital screen.",
+    "caption_seconds": 1.4930406659987057,
+    "embedding_seconds": 0.0034298749960726127,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.39056483300373657,
+    "prediction": "FAKE",
+    "scores": {
+      "FAKE": 0.12222254276275635,
+      "NO_FIRE": -0.0936494767665863,
+      "REAL": -0.028573067858815193
+    }
+  },
+  {
+    "sample_id": "images-59-",
+    "path": "fake/valid_images-59-_jpg.rf.08d09e9b477500712f74e8e3d1515dfe.jpg",
+    "source_group": "images-59-",
+    "label": "FAKE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "flame illustration",
+    "sha256": "29279629bbe318f382919b8d81af866c4929d4298f41976dda6d1b7f407f8aab",
+    "caption": "A vibrant, fiery flame with orange and yellow hues is depicted at the bottom of the image, appearing to emanate from a white background, suggesting it is a digital illustration rather than a physical object.",
+    "caption_seconds": 1.8376977919979254,
+    "embedding_seconds": 0.0037464999986696057,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.3869194159997278,
+    "prediction": "FAKE",
+    "scores": {
+      "FAKE": 0.10823509842157364,
+      "NO_FIRE": -0.11598703265190125,
+      "REAL": 0.007751872763037682
+    }
+  },
+  {
+    "sample_id": "download-37-",
+    "path": "fake/valid_download-37-_jpg.rf.e08219ba7258b4de7d8bad59f2a1f5cf.jpg",
+    "source_group": "download-37-",
+    "label": "FAKE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "flame illustration",
+    "sha256": "ae0a95b0ae66391d27b6a0113dcbd2e482d0103390ed9d2533876841ec744ad8",
+    "caption": "A bright, vivid flame with orange and yellow hues, appearing to rise from the bottom of the image and extending upward, is displayed on a transparent background, suggesting it is a digital graphic or image rather than a physical object.",
+    "caption_seconds": 2.1099804580007913,
+    "embedding_seconds": 0.0039024590005283244,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.3785152080017724,
+    "prediction": "FAKE",
+    "scores": {
+      "FAKE": 0.11417282372713089,
+      "NO_FIRE": -0.1036716178059578,
+      "REAL": -0.010501215234398842
+    }
+  },
+  {
+    "sample_id": "download-6-",
+    "path": "fake/train_download-6-_jpg.rf.eeab21ef58152340e8ff5b87bd2e9a20.jpg",
+    "source_group": "download-6-",
+    "label": "NO_FIRE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "light source",
+    "sha256": "1e42bc11b7a3c5ad8091887f885618101a6633bc27ac266479835bbca8878080",
+    "caption": "No visible flame.",
+    "caption_seconds": 0.4587849579984322,
+    "embedding_seconds": 0.0028453330014599487,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.385348707997764,
+    "prediction": "NO_FIRE",
+    "scores": {
+      "FAKE": -0.09305265545845032,
+      "NO_FIRE": 0.1377539336681366,
+      "REAL": -0.04470124840736389
+    }
+  },
+  {
+    "sample_id": "images-2-",
+    "path": "fake/train_images-2-_jpg.rf.984c351ddfd5771612319aaca521b0f7.jpg",
+    "source_group": "images-2-",
+    "label": "NO_FIRE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "light source",
+    "sha256": "3042e7e17865090a9febd190a64829b6f472972f2ad4a6750f732fe866ef871b",
+    "caption": "No visible flame.",
+    "caption_seconds": 0.41342366600292735,
+    "embedding_seconds": 0.0028453330014599487,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.37149683399911737,
+    "prediction": "NO_FIRE",
+    "scores": {
+      "FAKE": -0.09305265545845032,
+      "NO_FIRE": 0.1377539336681366,
+      "REAL": -0.04470124840736389
+    }
+  },
+  {
+    "sample_id": "images-54-",
+    "path": "fake/train_images-54-_jpg.rf.b84ea96b2a2cc5d74512e233502d4fd5.jpg",
+    "source_group": "images-54-",
+    "label": "NO_FIRE",
+    "split": "test",
+    "provenance": "visual review of full image + dataset folder; provisional",
+    "scene": "light source",
+    "sha256": "a4e74e053e0f2ce0720f43ffe45e1d048c642d881a92d2f57fa00949068576ba",
+    "caption": "No visible flame.",
+    "caption_seconds": 0.4178272499993909,
+    "embedding_seconds": 0.0028453330014599487,
+    "direct_raw": "NO_FIRE",
+    "direct": "NO_FIRE",
+    "direct_seconds": 0.3556122919981135,
+    "prediction": "NO_FIRE",
+    "scores": {
+      "FAKE": -0.0930526852607727,
+      "NO_FIRE": 0.13775387406349182,
+      "REAL": -0.0447012260556221
+    }
+  }
+]

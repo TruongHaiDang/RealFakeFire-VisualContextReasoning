@@ -1,0 +1,11 @@
+{
+  "unique": 24,
+  "conflicting": {
+    "No visible flame.": {
+      "REAL": 2,
+      "NO_FIRE": 8
+    }
+  },
+  "unique_rate": 0.041666666666666664,
+  "sample_rate": 0.30303030303030304
+}

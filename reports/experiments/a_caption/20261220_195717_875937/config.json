@@ -1,0 +1,39 @@
+{
+  "command": "audit",
+  "manifest": "/Users/truonghaidang/Documents/RealFakeFire-VisualContextReasoning/dataset/frame_manifest.jsonl",
+  "device": "auto",
+  "batch_size": 32,
+  "seed": 42,
+  "limit": 0,
+  "checkpoint": null,
+  "image": null,
+  "caption": null,
+  "manifest_sha256": "70500a347040b1d7466002c6dd02d9c38fe2b9ba84ef9d7e94e19aeebbfac704",
+  "splits": {
+    "train": {
+      "counts": {
+        "REAL": 8,
+        "FAKE": 8,
+        "NO_FIRE": 8
+      },
+      "groups": 24
+    },
+    "val": {
+      "counts": {
+        "REAL": 3,
+        "FAKE": 3,
+        "NO_FIRE": 3
+      },
+      "groups": 9
+    },
+    "test": {
+      "counts": {
+        "REAL": 3,
+        "FAKE": 3,
+        "NO_FIRE": 3
+      },
+      "groups": 9
+    }
+  },
+  "selection": "112f827a0b9e0d9cc1607029b4b6e2f83ac7756b947bd100cd4374bd6480c397"
+}

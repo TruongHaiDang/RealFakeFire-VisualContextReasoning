@@ -51,3 +51,28 @@ Trong 18 khung hình nhìn thấy lửa giả, số mô tả được đánh gi�
 Các khung hình liên tiếp trong cùng một video có nội dung tương tự nhau. Kết quả trên 23 khung hình chỉ mô tả hành vi của Qwen3-VL-2B-Instruct trong một tình huống phát lại. Do thiếu mẫu lửa thật, thí nghiệm chưa đo được khả năng phát hiện sự cháy thật hoặc nguy cơ bỏ sót lửa thật khi có thiết bị hiển thị trong cảnh.
 
 Để kiểm chứng nguyên nhân, cần so sánh cảnh bật lửa trực tiếp với cảnh phát lại chính đoạn quay đó, bổ sung cảnh lửa thật cạnh thiết bị và các dạng mô phỏng khác. Khi khảo sát ảnh hưởng của câu hỏi, cần giữ cố định tên nhãn và lần lượt thay đổi từng yếu tố như cách định nghĩa, gợi ý về phương tiện tái hiện và thứ tự đáp án.
+
+## Thử nghiệm A — phân loại từ mô tả của Qwen3-VL-2B-Instruct
+
+### Thiết kế thử nghiệm ban đầu
+
+Chọn [42 ảnh](modules_caption/pilot.jsonl) từ dữ liệu cục bộ, duyệt trực quan toàn ảnh và lấy một biến thể mỗi tên nguồn. Mỗi lớp có 8 ảnh train, 3 ảnh validation và 3 ảnh test. FAKE gồm hình minh họa lửa, NO_FIRE gồm nguồn sáng và vật thể không có ngọn lửa. REAL gồm các cảnh có dấu hiệu cháy vật lý. Nhãn tạm dựa trên ảnh và thư mục nguồn, chưa xác minh độc lập quá trình chụp. Các tên nguồn khác nhau chưa bảo đảm sự kiện khác nhau.
+
+Qwen nhận toàn ảnh E0 và sinh một câu mô tả. MiniLM-L6-v2 mã hóa câu thành vector 384 chiều chuẩn hóa L2. Chỉ văn bản đi vào bước phân loại. Cả Qwen và MiniLM đều đóng băng.
+
+Trong [13 cấu hình](reports/experiments/a_caption/20261220_195743_922261/validation.json), cả 10 cấu hình MiniLM gồm Logistic Regression, SVM tuyến tính, SVM RBF và MLP đều đúng 8/9 ảnh validation, Macro-F1 0,886 và Recall REAL 2/3. Ba cấu hình TF-IDF + Logistic Regression đúng 7/9 ảnh. Theo thứ tự duyệt khi hòa, chọn Logistic Regression với C = 0,1. Chưa có bằng chứng phân biệt hiệu quả giữa các classifier dùng MiniLM.
+
+### Kết quả trên cùng 9 ảnh test
+
+| Phương pháp | REAL | FAKE | NO_FIRE | Accuracy | Macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| Hỏi trực tiếp Qwen về sự cháy tại chỗ | 3/3 | 0/3 | 3/3 | 6/9 | 0,556 |
+| Qwen → MiniLM → Logistic Regression | 3/3 | 3/3 | 3/3 | 9/9 | 1,000 |
+
+Toàn bộ chênh lệch đến từ ba hình minh họa lửa mà Qwen trực tiếp gán NO_FIRE. Cả hai phương pháp đều không báo nhầm REAL trong 6 mẫu âm. Xem [dự đoán từng ảnh](reports/experiments/a_caption/20261220_195747_444631/predictions.json) và [metrics](reports/experiments/a_caption/20261220_195747_444631/metrics.json). Tập test nhỏ, dễ phân biệt theo phong cách ảnh và có một số ảnh đã được dùng khi chạy thử kỹ thuật. Chưa thể dùng kết quả này để ước lượng độ chính xác triển khai.
+
+### Chẩn đoán trên clip phát lại và giới hạn mất thông tin
+
+Khi chạy lại từ video webcam, [23/23 caption E0](reports/experiments/a_caption/20261220_195817_146582/predictions.json) trùng bản lưu theo frame. Classifier nhận đúng 18/18 FAKE và 5/5 NO_FIRE, kể cả hai câu tự mâu thuẫn ở giây 14 và 19. Clip đã được dùng để khảo sát prompt và không có mẫu REAL. Chưa biết classifier có nhầm lửa thật cạnh điện thoại với lửa trong điện thoại hay không.
+
+Trên cả 42 ảnh, [30 chuỗi caption khác nhau](reports/experiments/a_caption/20261220_195740_630254/conflicts.json) có một chuỗi xuất hiện ở hai lớp. Qwen sinh đúng câu “No visible flame.” cho 11 ảnh NO_FIRE và hai ảnh REAL (0128 và 1255). Với nhãn hiện tại, bất kỳ classifier tất định nào chỉ nhận caption cũng sai ít nhất 2/42 ảnh trên bộ này. Kết quả đúng cả 9 ảnh test vẫn tương thích với giới hạn đó vì hai ảnh REAL bị mất thông tin nằm trong train và validation.

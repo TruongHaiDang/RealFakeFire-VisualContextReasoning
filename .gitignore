@@ -7,3 +7,7 @@ dataset/
 .pytest_cache/
 .ipynb_checkpoints/
 reports/**/*.csv.partial
+
+# Local experiment runs. Stage selected research reports explicitly.
+reports/experiments/
+*.joblib
