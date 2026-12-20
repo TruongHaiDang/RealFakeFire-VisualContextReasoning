@@ -1,6 +1,6 @@
 torch
 torchvision
-transformers==4.57.3
+transformers==5.10.1
 scikit-learn==1.10.0
 joblib
 numpy
