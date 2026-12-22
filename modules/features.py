@@ -105,7 +105,11 @@ class Features:
                     .requires_grad_(False)
                     .to(self.device)
                 )
-            im = Image.open(path).convert("RGB")
+            im = (
+                path.copy()
+                if isinstance(path, Image.Image)
+                else Image.open(path).convert("RGB")
+            )
             im.thumbnail((1024, 1024))
             content = [{"type": "image"}, {"type": "text", "text": config["prompt"]}]
             prompt = self.processor.apply_chat_template(
@@ -117,14 +121,30 @@ class Features:
                 self.device, dtype=self.model.dtype
             )
             with torch.inference_mode():
+                options = {}
+                if config.get("single_sentence"):
+                    # Stop at the first sentence without altering greedy decoding.
+                    options["eos_token_id"] = list(
+                        dict.fromkeys(
+                            [
+                                self.processor.tokenizer.eos_token_id,
+                                *self.processor.tokenizer.encode(
+                                    ".", add_special_tokens=False
+                                ),
+                            ]
+                        )
+                    )
                 out = self.model.generate(
-                    **inputs, do_sample=False, max_new_tokens=config["tokens"]
+                    **inputs,
+                    do_sample=False,
+                    max_new_tokens=config["tokens"],
+                    **options,
                 )
             return self.processor.decode(
                 out[0, inputs.input_ids.shape[1] :], skip_special_tokens=True
             ).strip()
 
-        if refresh:
+        if refresh or isinstance(path, Image.Image):
             return run()
         return cached(
             "direct" if direct else "caption", config, digest(path.read_bytes()), run
@@ -151,31 +171,31 @@ class Features:
 
         return self.text
 
-    def embed(self, caption):
+    def encode_batch(self, captions):
         import torch
 
         self.encoder_config()
+        if self.encoder is None:
+            from transformers import AutoModel, AutoTokenizer
 
-        def run():
-            if self.encoder is None:
-                from transformers import AutoModel, AutoTokenizer
-
-                self.tokenizer = AutoTokenizer.from_pretrained(
-                    MINI, local_files_only=True
-                )
-                self.encoder = (
-                    AutoModel.from_pretrained(MINI, local_files_only=True)
-                    .eval()
-                    .requires_grad_(False)
-                )
-            inputs = self.tokenizer(
-                caption, return_tensors="pt", truncation=True, max_length=256
+            self.tokenizer = AutoTokenizer.from_pretrained(MINI, local_files_only=True)
+            self.encoder = (
+                AutoModel.from_pretrained(MINI, local_files_only=True)
+                .eval()
+                .requires_grad_(False)
             )
-            with torch.inference_mode():
-                mask = inputs.attention_mask.unsqueeze(-1)
-                h = self.encoder(**inputs).last_hidden_state
-                return torch.nn.functional.normalize((h * mask).sum(1) / mask.sum(1))[
-                    0
-                ].tolist()
+        inputs = self.tokenizer(
+            captions, padding=True, return_tensors="pt", truncation=True, max_length=256
+        )
+        with torch.inference_mode():
+            mask = inputs.attention_mask.unsqueeze(-1)
+            h = self.encoder(**inputs).last_hidden_state
+            return torch.nn.functional.normalize(
+                (h * mask).sum(1) / mask.sum(1)
+            ).tolist()
 
-        return cached("embedding", self.text, caption, run)
+    def embed(self, caption):
+        self.encoder_config()
+        return cached(
+            "embedding", self.text, caption, lambda: self.encode_batch([caption])[0]
+        )

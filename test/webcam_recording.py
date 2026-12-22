@@ -10,8 +10,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from inference import CLASSIFICATION_THRESHOLD, FireClassifier  # noqa: E402
-from modules.model import DINO_PATH  # noqa: E402
+from inference import FireClassifier  # noqa: E402
 
 
 def main():
@@ -24,14 +23,14 @@ def main():
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--device", default=device)
     parser.add_argument("--conf", type=float, default=0.25, help="YOLO threshold")
-    parser.add_argument("--checkpoint", type=Path, default=DINO_PATH, help="Classifier weights (default: %(default)s)")
+    parser.add_argument("--checkpoint", type=Path, help="Region pipeline.joblib")
     args = parser.parse_args()
     if not 0 <= args.conf <= 1:
         parser.error("--conf must be between 0 and 1")
 
     model = FireClassifier(args.device, args.checkpoint)
     camera = cv2.VideoCapture(args.camera)
-    title = f"Fire classification >= {CLASSIFICATION_THRESHOLD:.0%} - Recording - Q to quit"
+    title = "Fire classification - Recording - Q to quit"
     writer = None
     try:
         if not camera.isOpened():
@@ -65,6 +64,7 @@ def main():
             writer.release()
         camera.release()
         cv2.destroyAllWindows()
+        model.close()
 
 
 if __name__ == "__main__":

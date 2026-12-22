@@ -1,61 +1,150 @@
-"""Show real/fake fire predictions from a webcam. Press Q or Esc to quit."""
+"""Live YOLO boxes with asynchronous Qwen + MiniLM + logistic regression."""
 
 import argparse
+import json
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from time import monotonic
 
 import cv2
+import joblib
 import torch
 from PIL import Image
-from torchvision.transforms.functional import to_tensor
 from ultralytics import YOLO
 
 from modules.detect_regions import WEIGHTS
-from modules.model import DINO_PATH, load_classifier
+from modules.features import Features, STORE
+from modules.regions import classify_region
 
 
-CLASSIFICATION_THRESHOLD = 0.70
+@dataclass
+class Track:
+    box: list
+    seen: float
+    label: str = "..."
+    updated: float = 0
+
+
+def overlap(a, b):
+    w = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    h = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    area = sum((x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in (a, b))
+    return w * h / max(1, area - w * h)
+
+
+def associate(tracks, boxes, now):
+    # Match one-to-one. Only draw boxes detected in the current frame.
+    tracks[:] = [t for t in tracks if now - t.seen < 0.45]
+    pairs = sorted(
+        (
+            (overlap(t.box, b), i, j)
+            for i, t in enumerate(tracks)
+            for j, b in enumerate(boxes)
+        ),
+        reverse=True,
+    )
+    used, matched = set(), {}
+    for score, i, j in pairs:
+        if score < 0.2:
+            break
+        if i not in used and j not in matched:
+            used.add(i)
+            matched[j] = tracks[i]
+    current = []
+    for j, box in enumerate(boxes):
+        if j not in matched:
+            matched[j] = Track(box, now)
+            tracks.append(matched[j])
+        t = matched[j]
+        t.box, t.seen = box, now
+        current.append(t)
+    return current
 
 
 class FireClassifier:
     def __init__(self, device, checkpoint=None):
-        self.device = device
-        backbone, head, self.size, self.labels = load_classifier(checkpoint if checkpoint is not None else DINO_PATH)
-        self.head = head.to(device)
-        self.backbone = backbone.to(device)
+        if checkpoint is None:
+            run = json.loads((STORE / "latest.json").read_text())["run"]
+            checkpoint = STORE / run / "pipeline.joblib"
+        self.bundle = joblib.load(checkpoint)
+        if self.bundle["config"].get("kind") != "synthetic_regions" or set(
+            self.bundle["classes"]
+        ) != {"REAL", "FAKE"}:
+            raise ValueError("Expected a REAL/FAKE region checkpoint")
+        self.features = Features(device)
+        if self.features.encoder_config() != self.bundle["config"]["encoder"]:
+            raise ValueError("MiniLM configuration differs from training")
         self.detector = YOLO(str(WEIGHTS))
+        self.tracks = []
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.pending = None
+        self.features.visual["single_sentence"] = True
+        self.warmup = self.pool.submit(self._warmup)
+        print(f"Classifier: {checkpoint} | Qwen: {device}", flush=True)
 
-    @torch.inference_mode()
+    def _warmup(self):
+        self.features.encode_batch(["Warmup"])
+        visual = self.features.visual
+        self.features.visual = dict(visual, tokens=1)
+        try:
+            self.features.generate(Image.new("RGB", (1024, 576)))
+        finally:
+            self.features.visual = visual
+        print("Ready", flush=True)
+
+    def close(self):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+
     def annotate(self, frame, conf=0.25):
+        # Keep YOLO off the accelerator while Qwen is generating.
         result = self.detector.predict(
-            frame, device=self.device, imgsz=320, rect=False,
-            classes=[0], conf=conf, verbose=False,
+            frame,
+            device="cpu",
+            imgsz=320,
+            rect=False,
+            classes=[0],
+            conf=conf,
+            verbose=False,
         )[0]
-        boxes = result.boxes
-        if not len(boxes):
-            return frame
-
-        # The classifier was trained on the entire stretched RGB frame.
-        image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-        tensor = to_tensor(image.resize((self.size, self.size))).unsqueeze(0).to(self.device)
-        features = self.backbone(tensor)
-        batch = [level.expand(len(boxes), -1, -1, -1) for level in features]
-        logits = self.head(batch, boxes.xyxyn.to(self.device))
-        scores, indices = logits.softmax(1).max(1)
-        keep = scores >= CLASSIFICATION_THRESHOLD
-
-        for box, index, score in zip(
-            boxes.xyxy[keep].int().tolist(), indices[keep].tolist(), scores[keep].tolist()
-        ):
-            x, y, right, bottom = box
-            label = self.labels[index]
-            color = (0, 60, 255) if label == "real" else (255, 200, 0)
-            cv2.rectangle(frame, (x, y), (right, bottom), color, 2)
-            text = f"{label.upper()} {score:.1%}"
-            width = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.65, 2)[0][0]
-            left = max(0, min(x, frame.shape[1] - width - 8))
-            top = max(0, y - 28)
-            cv2.rectangle(frame, (left, top), (left + width + 8, top + 28), color, -1)
-            cv2.putText(frame, text, (left + 4, top + 21), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.65, (0, 0, 0), 2, cv2.LINE_AA)
+        boxes = result.boxes.xyxy.round().int().tolist()
+        now = monotonic()
+        current = associate(self.tracks, boxes, now)
+        if self.pending is not None and self.pending.done():
+            prediction = self.pending.result()
+            self.pending = None
+            self.active.label = prediction["label"] if prediction else "..."
+            self.active.updated = now
+            if prediction:
+                print(self.active.label, prediction["caption"], flush=True)
+        # One request at a time, with a fresh frame for the least recently
+        # classified visible track. Expired track objects cannot label new boxes.
+        if self.warmup.done():
+            self.warmup.result()
+        if current and self.pending is None and self.warmup.done():
+            self.active = min(current, key=lambda t: t.updated)
+            image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+            self.pending = self.pool.submit(
+                classify_region,
+                image,
+                self.active.box.copy(),
+                self.features,
+                self.bundle,
+            )
+        for track in current:
+            x, y, right, bottom = track.box
+            label = track.label
+            color = {"REAL": (0, 60, 255), "FAKE": (255, 200, 0), "...": (0, 210, 255)}[
+                label
+            ]
+            cv2.rectangle(frame, (x, y), (right, bottom), color, 3)
+            font = cv2.FONT_HERSHEY_SIMPLEX
+            width = cv2.getTextSize(label, font, 0.8, 2)[0][0] + 12
+            left = max(0, min(x, frame.shape[1] - width))
+            top = y - 34 if y >= 34 else min(bottom, frame.shape[0] - 34)
+            cv2.rectangle(frame, (left, top), (left + width, top + 34), color, -1)
+            cv2.putText(
+                frame, label, (left + 6, top + 25), font, 0.8, (0, 0, 0), 2, cv2.LINE_AA
+            )
         return frame
 
 
@@ -69,7 +158,9 @@ def main():
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--device", default=device)
     parser.add_argument("--conf", type=float, default=0.25, help="YOLO threshold")
-    parser.add_argument("--checkpoint", help="Classifier weights (default: models/relation_dinov2_best.pt)")
+    parser.add_argument(
+        "--checkpoint", help="Region pipeline.joblib (default: latest training run)"
+    )
     args = parser.parse_args()
     if not 0 <= args.conf <= 1:
         parser.error("--conf must be between 0 and 1")
@@ -79,7 +170,9 @@ def main():
     title = "Fire classification - Q to quit"
     try:
         if not camera.isOpened():
-            raise SystemExit(f"Cannot open camera {args.camera}. Check camera permissions or --camera.")
+            raise SystemExit(
+                f"Cannot open camera {args.camera}. Check camera permissions or --camera."
+            )
         cv2.namedWindow(title, cv2.WINDOW_NORMAL)
         while True:
             ok, frame = camera.read()
@@ -93,6 +186,7 @@ def main():
     finally:
         camera.release()
         cv2.destroyAllWindows()
+        model.close()
 
 
 if __name__ == "__main__":

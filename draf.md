@@ -56,7 +56,7 @@ Các khung hình liên tiếp trong cùng một video có nội dung tương t�
 
 ### Thiết kế thử nghiệm ban đầu
 
-Chọn [42 ảnh](modules_caption/pilot.jsonl) từ dữ liệu cục bộ, duyệt trực quan toàn ảnh và lấy một biến thể mỗi tên nguồn. Mỗi lớp có 8 ảnh train, 3 ảnh validation và 3 ảnh test. FAKE gồm hình minh họa lửa, NO_FIRE gồm nguồn sáng và vật thể không có ngọn lửa. REAL gồm các cảnh có dấu hiệu cháy vật lý. Nhãn tạm dựa trên ảnh và thư mục nguồn, chưa xác minh độc lập quá trình chụp. Các tên nguồn khác nhau chưa bảo đảm sự kiện khác nhau.
+Chọn [42 ảnh](modules/pilot.jsonl) từ dữ liệu cục bộ, duyệt trực quan toàn ảnh và lấy một biến thể mỗi tên nguồn. Mỗi lớp có 8 ảnh train, 3 ảnh validation và 3 ảnh test. FAKE gồm hình minh họa lửa, NO_FIRE gồm nguồn sáng và vật thể không có ngọn lửa. REAL gồm các cảnh có dấu hiệu cháy vật lý. Nhãn tạm dựa trên ảnh và thư mục nguồn, chưa xác minh độc lập quá trình chụp. Các tên nguồn khác nhau chưa bảo đảm sự kiện khác nhau.
 
 Qwen nhận toàn ảnh E0 và sinh một câu mô tả. MiniLM-L6-v2 mã hóa câu thành vector 384 chiều chuẩn hóa L2. Chỉ văn bản đi vào bước phân loại. Cả Qwen và MiniLM đều đóng băng.
 

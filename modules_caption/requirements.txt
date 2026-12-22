@@ -1,8 +1,0 @@
-torch
-torchvision
-transformers==4.57.3
-scikit-learn==1.10.0
-joblib
-numpy
-Pillow
-opencv-python

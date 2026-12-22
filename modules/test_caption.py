@@ -6,11 +6,28 @@ from unittest.mock import patch
 
 import joblib
 
-from modules_caption import data, features
-from modules_caption.classifiers import conflicts, fit, metrics, predict
+from modules import data, features
+from modules.classifiers import conflicts, fit, metrics, predict
 
 
 class CaptionTests(unittest.TestCase):
+    def test_region_encodes_whole_caption(self):
+        from PIL import Image
+        from unittest.mock import Mock
+        from modules.regions import classify_region
+
+        f = Mock(visual={})
+        f.encode_batch.return_value = [[0.0] * 384]
+        for text in [
+            "In the physical scene, a projection on a wall depicts a flame.",
+            "On the screen of a phone, the reflection of a nearby candle is visible.",
+            "A small flame emerges from a gas burner.",
+        ]:
+            f.generate.return_value = text
+            with patch("modules.regions.predict", return_value=[("REAL", {})]):
+                classify_region(Image.new("RGB", (64, 64)), [5, 5, 30, 30], f, {})
+            f.encode_batch.assert_called_with([text])
+
     def test_manifest(self):
         with TemporaryDirectory() as temp, patch.object(data, "DATA", Path(temp)):
             rows = []
@@ -76,6 +93,43 @@ class CaptionTests(unittest.TestCase):
         self.assertEqual(m["accuracy"], 0.25)
         self.assertIsNone(metrics(["REAL"], ["REAL"], ["REAL", "FAKE"])["real_fpr"])
 
+    def test_regression_without_images(self):
+        import train
+        import sys
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = []
+            for i, line in enumerate(data.PILOT.read_text().splitlines()):
+                row = json.loads(line)
+                row["sha256"] = str(i)
+                rows.append(row)
+            selection = features.digest(json.dumps(rows, sort_keys=True).encode())
+            for row in rows:
+                if row["split"] != "test":
+                    row["vector"] = [1.0] + [0.0] * 383
+            config = dict(
+                limit=0,
+                selection=selection,
+                visual={},
+                encoder={"model": "all-MiniLM-L6-v2"},
+            )
+            path = root / "vectors.json"
+            features.save(path, dict(config=config, rows=rows))
+            with (
+                patch.object(train, "STORE", root),
+                patch.object(train, "REPORTS", root / "reports"),
+                patch.object(data, "DATA", root / "missing"),
+                patch.object(train, "Features", side_effect=AssertionError),
+                patch.object(
+                    sys, "argv", ["train.py", "train", "--embeddings", str(path)]
+                ),
+            ):
+                train.main()
+            run = json.loads((root / "latest.json").read_text())["run"]
+            model = joblib.load(root / run / "pipeline.joblib")["model"]
+            self.assertEqual(model.n_features_in_, 384)
+
     def test_roundtrip(self):
         rows = [
             {
@@ -85,8 +139,9 @@ class CaptionTests(unittest.TestCase):
             }
             for i, label in enumerate(data.LABELS)
         ]
-        bundle, results, _ = fit(rows, rows, 42, 3)
-        self.assertEqual(len(results), 13)
+        bundle = fit(rows)
+        self.assertEqual(bundle["name"], "LR-0.1")
+        self.assertEqual(bundle["model"].alpha, 10.0)
         samples = [
             dict(rows[0], path="one", label="REAL"),
             dict(rows[0], path="two", label="FAKE"),

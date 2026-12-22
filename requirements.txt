@@ -2,3 +2,8 @@ torch
 torchvision
 ultralytics
 Pillow
+transformers==4.57.3
+scikit-learn==1.10.0
+joblib
+numpy
+opencv-python

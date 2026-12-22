@@ -19,13 +19,19 @@ def read(path):
 
 
 def audit(path, limit=0):
-    rows = list(read(path))
+    return audit_rows(list(read(path)), limit, verify_images=True)
+
+
+def audit_rows(rows, limit=0, *, verify_images=False):
     groups, ids, hashes = {}, set(), {}
     for r in rows:
         key, group, s, label = (
             r[k] for k in ("sample_id", "source_group", "split", "label")
         )
-        p = (DATA / r["path"]).resolve()
+        synthetic = not verify_images and r.get("provenance") == "synthetic caption"
+        if synthetic and digest(r["caption"].encode()) != r["sha256"]:
+            raise ValueError("Caption hash mismatch")
+        p = (DATA / (key if synthetic else r["path"])).resolve()
         rel = p.relative_to(DATA.resolve())
         if (
             rel.parts[0] in ("pairs", "masked")
@@ -42,7 +48,7 @@ def audit(path, limit=0):
         if key in ids or groups.setdefault(group, s) != s:
             raise ValueError(f"Duplicate ID or source leakage: {key} {group}")
         ids.add(key)
-        h = digest(p.read_bytes())
+        h = digest(p.read_bytes()) if verify_images else r["sha256"]
         if h in hashes:
             raise ValueError(
                 f"Duplicate image or conflicting labels: {hashes[h]} vs {r}"
