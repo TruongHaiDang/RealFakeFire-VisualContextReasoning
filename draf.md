@@ -76,3 +76,45 @@ Toàn bộ chênh lệch đến từ ba hình minh họa lửa mà Qwen trực t
 Khi chạy lại từ video webcam, [23/23 caption E0](reports/experiments/a_caption/20261220_195817_146582/predictions.json) trùng bản lưu theo frame. Classifier nhận đúng 18/18 FAKE và 5/5 NO_FIRE, kể cả hai câu tự mâu thuẫn ở giây 14 và 19. Clip đã được dùng để khảo sát prompt và không có mẫu REAL. Chưa biết classifier có nhầm lửa thật cạnh điện thoại với lửa trong điện thoại hay không.
 
 Trên cả 42 ảnh, [30 chuỗi caption khác nhau](reports/experiments/a_caption/20261220_195740_630254/conflicts.json) có một chuỗi xuất hiện ở hai lớp. Qwen sinh đúng câu “No visible flame.” cho 11 ảnh NO_FIRE và hai ảnh REAL (0128 và 1255). Với nhãn hiện tại, bất kỳ classifier tất định nào chỉ nhận caption cũng sai ít nhất 2/42 ảnh trên bộ này. Kết quả đúng cả 9 ảnh test vẫn tương thích với giới hạn đó vì hai ảnh REAL bị mất thông tin nằm trong train và validation.
+
+## Thử nghiệm B — kiểm chứng ngữ cảnh theo thời gian (đề xuất)
+
+### Câu hỏi nghiên cứu
+
+Khi mô tả của một vùng lửa bỏ sót dấu hiệu màn hình, liệu các lần quan sát tiếp theo có giúp phân biệt lửa trên màn hình với lửa thật cạnh màn hình không? Nếu nhiều lần mô tả cùng bỏ sót một dấu hiệu, biểu quyết đa số có thể củng cố kết luận sai. Thử nghiệm này sẽ kiểm tra lợi ích của việc mở rộng vùng quan sát khi bằng chứng mâu thuẫn hoặc chưa đủ.
+
+Trong `inference.py`, mỗi lần phân loại hoàn tất, hệ thống cập nhật nhãn của đối tượng đang theo dõi bằng kết quả mới nhất. Giữa hai lần phân loại, nhiều khung hình có thể hiển thị cùng một kết quả. Vì vậy, chỉ tính một lần quan sát khi hệ thống thực sự phân loại một ảnh mới.
+
+### Bước đầu tiên — phân tích lỗi
+
+Ghi lại từng lần phân loại trên video có nhãn chuẩn, gồm thời điểm lấy ảnh và trả kết quả, mã đối tượng, ảnh gốc, hộp phát hiện, mô tả, điểm từng lớp và nhãn dự đoán. Với mỗi lỗi, xem lại các lần quan sát trước và sau để phân biệt các trường hợp sau.
+
+- Bộ phát hiện bỏ sót lửa, khoanh sai vùng hoặc bộ theo dõi chuyển sang đối tượng khác.
+- Ảnh không cho thấy ranh giới màn hình hoặc quan hệ giữa ngọn lửa và vật đang cháy.
+- Ảnh có dấu hiệu phân biệt nhưng mô tả bỏ sót hoặc diễn giải sai.
+- Mô tả đủ thông tin nhưng bộ phân loại chọn sai nhãn.
+
+Thống kê độ dài các chuỗi dự đoán sai và số lần hệ thống tự sửa ở lần quan sát kế tiếp. Đây là cơ sở để đánh giá liệu tích lũy bằng chứng có thể khắc phục những lỗi đã gặp hay không.
+
+### Phương pháp đề xuất
+
+Tích lũy kết quả trong một cửa sổ gồm các lần phân loại gần nhất của cùng một đối tượng. Xóa lịch sử khi mất dấu đối tượng. Đánh giá riêng độ tin cậy của bộ phân loại và mức đầy đủ của mô tả. Chẳng hạn, câu “điện thoại ở phía sau bật lửa” và câu “màn hình điện thoại hiển thị bật lửa đang cháy” đều nhắc đến điện thoại nhưng chỉ câu sau xác định ngọn lửa nằm trong màn hình.
+
+Khi các nhãn mâu thuẫn hoặc mô tả chưa xác định được quan hệ này, lấy ảnh mới với vùng quan sát rộng hơn, giữ đánh dấu vùng lửa cần xét. Nếu sau số lần kiểm tra cho phép vẫn thiếu bằng chứng, trả về trạng thái **chưa đủ bằng chứng**. Trạng thái này khác với NO_FIRE. Chọn kích thước cửa sổ, ngưỡng quyết định và số lần kiểm tra trên tập validation trước khi đánh giá trên tập test.
+
+### Thiết kế đánh giá
+
+| Phương pháp | Mục đích so sánh |
+|---|---|
+| Dùng kết quả mới nhất | Đo hiệu năng hiện tại |
+| Biểu quyết đa số trên cùng đối tượng | Đo lợi ích của lịch sử quan sát |
+| Biểu quyết có trọng số theo điểm tin cậy | Đo lợi ích của điểm phân loại |
+| Thêm đánh giá mức đầy đủ của mô tả và quan sát lại | Đo lợi ích của việc thu thập thêm ngữ cảnh |
+
+So sánh thêm hai cách quan sát lại với cùng số lượt gọi mô hình, một cách giữ nguyên vùng ảnh và một cách mở rộng vùng ảnh. Cặp đối chứng này giúp tách tác dụng của ngữ cảnh rộng hơn khỏi tác dụng của việc lấy thêm ảnh.
+
+Tách dữ liệu theo cảnh quay và video nguồn để bản gốc và các bản phát lại của cùng một nội dung nằm trong cùng một tập. Dùng video thực tế chưa tham gia chỉnh prompt hoặc chọn ngưỡng. Ưu tiên các cặp cảnh lửa thật cạnh điện thoại và lửa phát trên điện thoại, kể cả khi mép màn hình bị che. Bổ sung cảnh không có lửa, cảnh có cả hai loại lửa và cảnh chuyển từ lửa giả sang lửa thật để đo độ trễ do giữ nhãn cũ.
+
+Báo cáo tỷ lệ quyết định đúng trên toàn bộ mẫu, độ chính xác trên các mẫu đã đưa ra quyết định, tỷ lệ chưa đủ bằng chứng, tỷ lệ báo nhầm REAL và tỷ lệ bỏ sót REAL. Ở cấp sự kiện, đo thời gian từ khi lửa thật xuất hiện đến lần báo REAL đầu tiên và đếm riêng các sự kiện không được báo trong suốt thời gian có lửa. Báo cáo thêm số lượt gọi mô hình mỗi phút. Kết quả đúng 100% trên các mẫu đã quyết định cần đi kèm số mẫu bị từ chối và số sự kiện bị bỏ sót.
+
+Thử nghiệm B chưa có kết quả thực nghiệm.
