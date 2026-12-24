@@ -1,2 +1,1 @@
-ultralytics
-transformers==4.57.3
+-r ../requirements.txt

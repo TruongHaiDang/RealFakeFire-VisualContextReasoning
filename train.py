@@ -187,7 +187,9 @@ def train_regression(a, run, out, config):
     from modules.classifiers import fit, metrics, predict, targets
 
     if not a.embeddings.is_file():
-        raise SystemExit(f"Missing {a.embeddings}. Run extract or supply --embeddings.")
+        raise SystemExit(
+            f"Missing {a.embeddings}. Run python create_dataset.py for regions or supply --embeddings."
+        )
     data = json.loads(a.embeddings.read_text())
     source = data["config"]
     if source["encoder"]["model"] != "all-MiniLM-L6-v2":
@@ -305,6 +307,8 @@ def main():
         checkpoint = a.checkpoint
         if checkpoint is None:
             latest = STORE / ("smoke.json" if a.limit else "latest.json")
+            if not latest.is_file():
+                raise SystemExit("No checkpoint. Run python train.py train first.")
             checkpoint = (
                 STORE / json.loads(latest.read_text())["run"] / "pipeline.joblib"
             )

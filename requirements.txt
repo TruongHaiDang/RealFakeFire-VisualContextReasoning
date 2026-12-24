@@ -7,3 +7,5 @@ scikit-learn==1.10.0
 joblib
 numpy
 opencv-python
+huggingface-hub>=0.34,<1
+requests>=2.28

@@ -64,7 +64,10 @@ def associate(tracks, boxes, now):
 class FireClassifier:
     def __init__(self, device, checkpoint=None):
         if checkpoint is None:
-            run = json.loads((STORE / "latest.json").read_text())["run"]
+            latest = STORE / "latest.json"
+            if not latest.is_file():
+                raise SystemExit("Run python create_dataset.py then python train.py train")
+            run = json.loads(latest.read_text())["run"]
             checkpoint = STORE / run / "pipeline.joblib"
         self.bundle = joblib.load(checkpoint)
         if self.bundle["config"].get("kind") != "synthetic_regions" or set(

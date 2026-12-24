@@ -58,11 +58,33 @@ def cached(kind, config, content, compute):
     return json.loads(path.read_text())
 
 
+def ensure_minilm():
+    files = [
+        "config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "special_tokens_map.json",
+        "vocab.txt",
+        "model.safetensors",
+    ]
+    if not all((MINI / name).is_file() for name in files):
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(
+            "sentence-transformers/all-MiniLM-L6-v2",
+            revision="1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+            local_dir=MINI,
+            allow_patterns=files,
+        )
+
+
 class Features:
     def __init__(self, device, visual=True):
         import torch
         import transformers
 
+        if visual and not (QWEN / "model.safetensors").is_file():
+            raise SystemExit("Missing Qwen weights. Run python download_models.py")
         self.device = device
         self.visual = {
             "model": QWEN.name,
@@ -153,14 +175,7 @@ class Features:
     def encoder_config(self):
 
         if self.text is None:
-            if not (MINI / "model.safetensors").exists():
-                from huggingface_hub import snapshot_download
-
-                snapshot_download(
-                    "sentence-transformers/all-MiniLM-L6-v2",
-                    local_dir=MINI,
-                    allow_patterns=["*.json", "vocab.txt", "model.safetensors"],
-                )
+            ensure_minilm()
             self.text = {
                 "model": MINI.name,
                 "revision": revision(MINI),

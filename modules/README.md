@@ -1,19 +1,20 @@
 # A-caption — bộ phân loại từ caption
 
-Đã có `models/experiments/a_caption/embeddings.json` thì chỉ cần chạy `.venv/bin/python train.py train`. Giữ file này để train lại mà không cần ảnh, Qwen hay MiniLM. Dùng `--embeddings PATH` để chọn file khác.
+Đã có `models/experiments/a_caption/embeddings.json` thì chỉ cần chạy `python train.py train --embeddings models/experiments/a_caption/embeddings.json`. Giữ file này để train lại mà không cần ảnh, Qwen hay MiniLM. Dùng `--embeddings PATH` để chọn file khác.
 
-Chạy tại thư mục gốc với Python 3.14 và môi trường riêng cho nghiên cứu. Đặt checkpoint Qwen3-VL-2B-Instruct đầy đủ trong `models/Qwen3-VL-2B-Instruct/`. MiniLM tải lần đầu vào `models/all-MiniLM-L6-v2/`. Lệnh predict với caption có sẵn không cần Qwen. Inference bằng A-caption dùng lệnh `train.py predict`.
+Chạy tại thư mục gốc với Python 3.14 và môi trường riêng cho nghiên cứu. Chạy `python download_models.py` sau khi cài thư viện. Lệnh predict với caption có sẵn không cần Qwen. Inference bằng A-caption dùng lệnh `train.py predict`.
 
 ```bash
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python train.py audit
-.venv/bin/python train.py extract
-.venv/bin/python train.py train
-.venv/bin/python train.py evaluate
-.venv/bin/python train.py diagnose
-.venv/bin/python train.py predict --caption "No visible flame."
-.venv/bin/python train.py predict --image dataset/real/0099_jpg.rf.15f607a07016c576db332a4ecac4ed34.jpg
-.venv/bin/python -m unittest modules.test_caption
+python -m pip install -r requirements.txt
+python download_models.py
+python train.py audit
+python train.py extract
+python train.py train --embeddings models/experiments/a_caption/embeddings.json
+python train.py evaluate
+python train.py diagnose
+python train.py predict --caption "No visible flame."
+python train.py predict --image dataset/real/0099_jpg.rf.15f607a07016c576db332a4ecac4ed34.jpg
+python -m unittest modules.test_caption
 ```
 
 ## Dữ liệu
