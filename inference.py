@@ -62,7 +62,7 @@ def associate(tracks, boxes, now):
 
 
 class FireClassifier:
-    def __init__(self, device, checkpoint=None):
+    def __init__(self, device, checkpoint=None, *, on_prediction=None):
         if checkpoint is None:
             latest = STORE / "latest.json"
             if not latest.is_file():
@@ -81,6 +81,7 @@ class FireClassifier:
         self.tracks = []
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.pending = None
+        self.on_prediction = on_prediction
         self.features.visual["single_sentence"] = True
         self.warmup = self.pool.submit(self._warmup)
         print(f"Classifier: {checkpoint} | Qwen: {device}", flush=True)
@@ -96,9 +97,31 @@ class FireClassifier:
         print("Ready", flush=True)
 
     def close(self):
-        self.pool.shutdown(wait=True, cancel_futures=True)
+        self.pool.shutdown(wait=True, cancel_futures=self.on_prediction is None)
+        if self.on_prediction is not None and self.pending is not None:
+            self._finish_prediction(monotonic(), [], None)
 
-    def annotate(self, frame, conf=0.25):
+    def _finish_prediction(self, now, current, frame_index):
+        pending, self.pending = self.pending, None
+        prediction = pending.result()
+        self.active.label = (prediction and prediction["label"]) or "..."
+        self.active.updated = now
+        if prediction and prediction["label"] is not None:
+            print(self.active.label, prediction["caption"], flush=True)
+        if self.on_prediction is not None:
+            displayed = any(track is self.active for track in current)
+            self.on_prediction(
+                dict(
+                    prediction,
+                    source_frame=self.source_frame,
+                    bbox_xyxy=self.source_box,
+                    display_frame=frame_index if displayed else None,
+                    display_bbox_xyxy=self.active.box if displayed else None,
+                    display_label=self.active.label if displayed else None,
+                )
+            )
+
+    def annotate(self, frame, conf=0.25, *, frame_index=None):
         # Keep YOLO off the accelerator while Qwen is generating.
         result = self.detector.predict(
             frame,
@@ -113,25 +136,23 @@ class FireClassifier:
         now = monotonic()
         current = associate(self.tracks, boxes, now)
         if self.pending is not None and self.pending.done():
-            prediction = self.pending.result()
-            self.pending = None
-            self.active.label = prediction["label"] if prediction else "..."
-            self.active.updated = now
-            if prediction:
-                print(self.active.label, prediction["caption"], flush=True)
+            self._finish_prediction(now, current, frame_index)
         # One request at a time, with a fresh frame for the least recently
         # classified visible track. Expired track objects cannot label new boxes.
         if self.warmup.done():
             self.warmup.result()
         if current and self.pending is None and self.warmup.done():
             self.active = min(current, key=lambda t: t.updated)
+            self.source_frame = frame_index
+            self.source_box = self.active.box.copy()
             image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             self.pending = self.pool.submit(
                 classify_region,
                 image,
-                self.active.box.copy(),
+                self.source_box,
                 self.features,
                 self.bundle,
+                debug=self.on_prediction is not None,
             )
         for track in current:
             x, y, right, bottom = track.box
@@ -169,6 +190,7 @@ def main():
         parser.error("--conf must be between 0 and 1")
 
     model = FireClassifier(args.device, args.checkpoint)
+    model.warmup.result()
     camera = cv2.VideoCapture(args.camera)
     title = "Fire classification - Q to quit"
     try:

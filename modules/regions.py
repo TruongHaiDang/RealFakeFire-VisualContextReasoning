@@ -38,7 +38,7 @@ def detect(path, features, bundle):
     return dict(image_size=image.size, detections=detections)
 
 
-def classify_region(image, box, features, bundle):
+def classify_region(image, box, features, bundle, *, debug=False):
     features.visual = dict(
         features.visual, prompt=PROMPT, preprocess="RGB green box thumbnail 1024"
     )
@@ -48,8 +48,12 @@ def classify_region(image, box, features, bundle):
     )
     caption = features.generate(marked)
     if not caption.strip() or caption.lower().strip(" .") == "no visible flame":
+        if debug:
+            return dict(label=None, caption=caption, vector=None, scores=None)
         return None
-    label, scores = predict(bundle, [{"vector": features.encode_batch([caption])[0]}])[
-        0
-    ]
-    return dict(label=label, caption=caption, classifier_input=caption, scores=scores)
+    vector = features.encode_batch([caption])[0]
+    label, scores = predict(bundle, [{"vector": vector}])[0]
+    result = dict(label=label, caption=caption, classifier_input=caption, scores=scores)
+    if debug:
+        result["vector"] = vector
+    return result
