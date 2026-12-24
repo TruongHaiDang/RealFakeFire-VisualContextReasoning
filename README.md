@@ -10,6 +10,8 @@ Việc nhìn thấy điện thoại cũng chưa đủ để kết luận. Một 
 
 ## Giải pháp hoạt động thế nào?
 
+![Sơ đồ phân loại lửa thật và lửa giả theo ngữ cảnh](model-architecture.png)
+
 1. **YOLO** tìm vùng nghi có lửa (lớp 0). Mỗi lần xử lý một vùng, chương trình vẽ khung xanh lá lên bản sao của toàn ảnh.
 2. **Qwen3-VL-2B-Instruct** nhìn toàn ảnh và mô tả vùng được đánh dấu bằng một cụm tiếng Anh ngắn. Nếu ngọn lửa nằm trong màn hình, bản in, hình chiếu hoặc hiệu ứng, lời nhắc yêu cầu nêu phương tiện đó trước. Chương trình bỏ qua mô tả rỗng hoặc `No visible flame.`.
 3. **all-MiniLM-L6-v2** chuyển mô tả thành vector 384 chiều. **Logistic Regression** dùng vector này để chọn `REAL` hoặc `FAKE`.
